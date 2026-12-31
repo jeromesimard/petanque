@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Pétanque distance measurement app - determine which boule is closest">
+  <title>Pétanque Distance</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2c3e50">
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <h1>🎯 Pétanque Distance</h1>
+      <p class="subtitle">Which boule is closest to the cochonnet?</p>
+    </header>
+
+    <main>
+      <!-- Settings Panel -->
+      <div class="settings-panel" id="settingsPanel">
+        <h3>⚙️ API Configuration</h3>
+
+        <div class="form-group">
+          <label for="apiProvider">AI Provider:</label>
+          <select id="apiProvider">
+            <option value="gemini">Google Gemini (FREE - Recommended)</option>
+            <option value="openai">OpenAI GPT-4o (Paid)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="apiKey">API Key:</label>
+          <input type="password" id="apiKey" placeholder="Your Google API key">
+          <button onclick="saveApiKey()" class="btn-secondary">Save Key</button>
+        </div>
+
+        <div class="help-text">
+          <strong>Google Gemini (FREE):</strong><br>
+          1. Go to <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a><br>
+          2. Click "Get API Key" (requires Google account)<br>
+          3. Copy the entire key (may start with AIza, AQ, or other prefixes)<br>
+          4. Free tier: 60 requests/minute<br>
+          <br>
+          <strong>OpenAI (Paid):</strong><br>
+          Get key from <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a><br>
+          Requires paid account (~$0.01-0.05 per image)<br>
+          <br>
+          <em>Your API key is stored locally in your browser only.</em>
+        </div>
+      </div>
+
+      <!-- Upload Section -->
+      <div class="upload-section">
+        <input type="file" id="imageInput" accept="image/*" capture="environment">
+        <label for="imageInput" class="upload-label">
+          <span class="upload-icon">📷</span>
+          <span>Take Photo or Upload</span>
+        </label>
+      </div>
+
+      <!-- Preview Section -->
+      <div id="previewSection" class="preview-section hidden">
+        <img id="preview" alt="Preview">
+        <button onclick="analyzeImage()" class="btn-primary" id="analyzeBtn">
+          Analyze Distance
+        </button>
+      </div>
+
+      <!-- Results Section -->
+      <div id="resultsSection" class="results-section hidden">
+        <h2>Results</h2>
+        <div id="resultsContent"></div>
+        <button onclick="reset()" class="btn-secondary">Take Another Photo</button>
+      </div>
+
+      <!-- Loading Indicator -->
+      <div id="loading" class="loading hidden">
+        <div class="spinner"></div>
+        <p>Analyzing image...</p>
+      </div>
+    </main>
+
+    <footer>
+      <button onclick="toggleSettings()" class="btn-settings">⚙️ Settings</button>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
