@@ -155,7 +155,8 @@ async function callGeminiAPI(apiKey, imageData) {
     const base64Image = imageData.split(',')[1];
     const mimeType = imageData.split(';')[0].split(':')[1];
 
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+    // Use the correct, working model: gemini-3.5-flash-lite
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
@@ -171,11 +172,7 @@ async function callGeminiAPI(apiKey, imageData) {
                         }
                     }
                 ]
-            }],
-            generationConfig: {
-                maxOutputTokens: 500,
-                temperature: 0.4
-            }
+            }]
         })
     });
 
@@ -185,7 +182,13 @@ async function callGeminiAPI(apiKey, imageData) {
     }
 
     const data = await response.json();
-    return data.candidates[0].content.parts[0].text;
+
+    // Old API format response
+    if (data.candidates && data.candidates[0] && data.candidates[0].content) {
+        return data.candidates[0].content.parts[0].text;
+    }
+
+    throw new Error('Unexpected API response format');
 }
 
 // OpenAI Vision API call (PAID ONLY)
