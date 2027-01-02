@@ -34,7 +34,7 @@
         <div class="form-group">
           <label for="showUpload">
             <input type="checkbox" id="showUpload" style="width: auto; margin-right: 5px;">
-            📤 Afficher le bouton de téléversement
+            <span id="showUploadText">📤 Afficher le bouton de téléversement</span>
           </label>
         </div>
 
@@ -42,7 +42,7 @@
           <label for="apiProvider">Fournisseur IA :</label>
           <select id="apiProvider">
             <option value="gemini">Google Gemini (GRATUIT)</option>
-            <option value="openai">OpenAI GPT-4o (Payant - Meilleur)</option>
+            <option value="openai">OpenAI GPT-6 Luna (Payant)</option>
           </select>
         </div>
 
@@ -61,7 +61,7 @@
           <br>
           <strong>OpenAI (Payant) :</strong><br>
           Obtenir la clé sur <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a><br>
-          Compte payant requis (~0,01-0,05$ par image)<br>
+          Compte payant requis<br>
           <br>
           <em>Votre clé API est stockée localement dans votre navigateur uniquement.</em>
         </div>
@@ -121,7 +121,7 @@
     </footer>
   </div>
 
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=15"></script>
 </body>
 
 </html>

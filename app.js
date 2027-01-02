@@ -13,12 +13,12 @@ const translations = {
         settingsTitle: '⚙️ Configuration API',
         providerLabel: 'Fournisseur IA :',
         providerGemini: 'Google Gemini (GRATUIT)',
-        providerOpenAI: 'OpenAI GPT-4o (Payant - Meilleur)',
+        providerOpenAI: 'OpenAI GPT-6 Luna (Payant)',
         apiKeyLabel: 'Clé API :',
         apiKeyPlaceholder: 'Votre clé API Google',
         saveButton: 'Enregistrer',
         helpGemini: '<strong>Google Gemini (GRATUIT) :</strong><br>1. Aller sur <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a><br>2. Cliquer sur "Get API Key" (compte Google requis)<br>3. Copier la clé complète (peut commencer par AIza, AQ, ou autres préfixes)<br>4. Gratuit : 60 requêtes/minute',
-        helpOpenAI: '<strong>OpenAI (Payant) :</strong><br>Obtenir la clé sur <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a><br>Compte payant requis (~0,01-0,05$ par image)',
+        helpOpenAI: '<strong>OpenAI (Payant) :</strong><br>Obtenir la clé sur <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a><br>Compte payant requis',
         helpStorage: '<em>Votre clé API est stockée localement dans votre navigateur uniquement.</em>',
         uploadButton: 'Prendre une Photo ou Téléverser',
         photoTipsTitle: '📸 Conseils pour des résultats précis :',
@@ -42,9 +42,16 @@ const translations = {
         cochonnetLabel: 'Cochonnet',
         bouleLabel: 'Boule',
         languageLabel: '🌐 Langue :',
-        showUploadLabel: '📤 Afficher le bouton de téléversement :',
+        showUploadLabel: '📤 Afficher le bouton de téléversement',
         uploadFromGallery: 'Téléverser une Photo',
         marginLabel: 'Écart',
+        errorLabel: 'Erreur',
+        errorDetection: 'Cochonnet ou boules non détectés. Reprenez la photo.',
+        winnerText: 'La boule 1 (en vert) est la plus proche',
+        tooClose: 'Trop serré : mesurez',
+        checkCircles: 'Vérifiez que les cercles suivent bien le bord des boules.',
+        errorHint: 'Veuillez vérifier votre clé API et réessayer.',
+        confidenceValues: { high: 'élevée', medium: 'moyenne', low: 'faible' },
         confidenceLabel: 'Confiance',
         technicalDetailsLabel: '🔧 Détails techniques (debug)'
     },
@@ -54,12 +61,12 @@ const translations = {
         settingsTitle: '⚙️ API Configuration',
         providerLabel: 'AI Provider:',
         providerGemini: 'Google Gemini (FREE)',
-        providerOpenAI: 'OpenAI GPT-4o (Paid - Better)',
+        providerOpenAI: 'OpenAI GPT-6 Luna (Paid)',
         apiKeyLabel: 'API Key:',
         apiKeyPlaceholder: 'Your Google API key',
         saveButton: 'Save Key',
         helpGemini: '<strong>Google Gemini (FREE):</strong><br>1. Go to <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a><br>2. Click "Get API Key" (requires Google account)<br>3. Copy the entire key (may start with AIza, AQ, or other prefixes)<br>4. Free tier: 60 requests/minute',
-        helpOpenAI: '<strong>OpenAI (Paid):</strong><br>Get key from <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a><br>Requires paid account (~$0.01-0.05 per image)',
+        helpOpenAI: '<strong>OpenAI (Paid):</strong><br>Get key from <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a><br>Requires paid account',
         helpStorage: '<em>Your API key is stored locally in your browser only.</em>',
         uploadButton: 'Take Photo or Upload',
         photoTipsTitle: '📸 Tips for accurate results:',
@@ -83,9 +90,16 @@ const translations = {
         cochonnetLabel: 'Cochonnet',
         bouleLabel: 'Boule',
         languageLabel: '🌐 Language:',
-        showUploadLabel: '📤 Show upload button:',
+        showUploadLabel: '📤 Show upload button',
         uploadFromGallery: 'Upload Photo',
         marginLabel: 'Margin',
+        errorLabel: 'Error',
+        errorDetection: 'Cochonnet or boules not detected. Take the photo again.',
+        winnerText: 'Boule 1 (green) is closest',
+        tooClose: 'Too close: measure it',
+        checkCircles: 'Check that the circles follow the edges of the balls.',
+        errorHint: 'Please check your API key and try again.',
+        confidenceValues: { high: 'high', medium: 'medium', low: 'low' },
         confidenceLabel: 'Confidence',
         technicalDetailsLabel: '🔧 Technical details (debug)'
     }
@@ -164,6 +178,10 @@ function toggleUploadButton(show) {
 }
 
 function applyTranslations() {
+    document.documentElement.lang = currentLanguage;
+    document.getElementById('showUploadText').textContent = t('showUploadLabel');
+    document.querySelector('.upload-from-gallery span:last-child').textContent = t('uploadFromGallery');
+
     // Header
     document.querySelector('h1').textContent = t('title');
     document.querySelector('.subtitle').textContent = t('subtitle');
@@ -173,7 +191,7 @@ function applyTranslations() {
     document.querySelector('label[for="language"]').textContent = t('languageLabel');
     document.querySelector('label[for="apiProvider"]').textContent = t('providerLabel');
     document.querySelector('label[for="apiKey"]').textContent = t('apiKeyLabel');
-    document.getElementById('apiKey').placeholder = t('apiKeyPlaceholder');
+    updateApiKeyPlaceholder(document.getElementById('apiProvider').value);
     document.querySelector('.settings-panel button').textContent = t('saveButton');
 
     // Provider options
@@ -208,7 +226,7 @@ function toggleSettings() {
 function updateApiKeyPlaceholder(provider) {
     const input = document.getElementById('apiKey');
     if (provider === 'gemini') {
-        input.placeholder = 'Your Google API key';
+        input.placeholder = t('apiKeyPlaceholder');
     } else if (provider === 'openai') {
         input.placeholder = 'sk-...';
     }
@@ -219,48 +237,66 @@ function saveApiKey() {
     const provider = document.getElementById('apiProvider').value;
 
     if (!apiKey) {
-        alert('Please enter an API key');
+        alert(t('enterKey'));
         return;
     }
 
     // Basic validation
     if (provider === 'openai' && !apiKey.startsWith('sk-')) {
-        alert('Invalid API key format. OpenAI keys start with "sk-"');
+        alert(t('errorOpenAI'));
         return;
     }
 
     if (provider === 'gemini') {
         // Google API keys can have various formats: AIza..., AQ..., etc.
         if (apiKey.length < 20) {
-            alert('API key seems too short. Please check and try again.');
+            alert(t('errorShort'));
             return;
         }
     }
 
     localStorage.setItem(API_KEY_STORAGE, apiKey);
     localStorage.setItem(API_PROVIDER_STORAGE, provider);
-    alert('API key saved!');
+    alert(t('keySaved'));
     toggleSettings();
 }
 
-// Image handling
-function handleImageSelect(event) {
+// Image handling: one step, the analysis starts as soon as the photo is taken
+const MAX_IMAGE_SIZE = 1600;
+
+function loadImage(src) {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error(t('errorNoImage')));
+        image.src = src;
+    });
+}
+
+async function handleImageSelect(event) {
     const file = event.target.files[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-        currentImage = e.target.result;
+    const url = URL.createObjectURL(file);
+    try {
+        const image = await loadImage(url);
+        const scale = Math.min(1, MAX_IMAGE_SIZE / Math.max(image.width, image.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(image.width * scale);
+        canvas.height = Math.round(image.height * scale);
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        currentImage = canvas.toDataURL('image/jpeg', 0.9);
 
-        // Show preview
-        const preview = document.getElementById('preview');
-        preview.src = currentImage;
-
+        document.getElementById('preview').src = currentImage;
         document.getElementById('previewSection').classList.remove('hidden');
-        document.getElementById('resultsSection').classList.add('hidden');
-    };
-
-    reader.readAsDataURL(file);
+        document.getElementById('analyzeBtn').classList.add('hidden');
+        await analyzeImage();
+    } catch (error) {
+        displayError(error.message);
+    } finally {
+        URL.revokeObjectURL(url);
+        event.target.value = '';
+    }
 }
 
 // Main analysis function
@@ -291,70 +327,24 @@ async function analyzeImage() {
         } else {
             result = await callOpenAIAPI(apiKey, currentImage);
         }
-        displayResults(result);
+        await displayResults(result);
     } catch (error) {
         displayError(error.message);
+        document.getElementById('analyzeBtn').classList.remove('hidden'); // retry
     } finally {
         showLoading(false);
         document.getElementById('analyzeBtn').disabled = false;
     }
 }
 
-// Shared prompt for both APIs
-const ANALYSIS_PROMPT = `You are analyzing a pétanque game photo to determine which boule is closest to the cochonnet.
-
-IMPORTANT CONTEXT:
-- Pétanque boules are metallic/silver colored (NOT colored like bocce balls)
-- You MUST identify boules by their POSITION relative to the cochonnet, not by color
-- Use directional terms: "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right"
-
-ANALYSIS STEPS:
-
-STEP 1 - IDENTIFY OBJECTS:
-- Locate the cochonnet (small target ball, usually 25-35mm diameter)
-- Identify all boules (larger metal balls, ~73mm diameter, metallic/silver appearance)
-- Note each boule's position RELATIVE TO THE COCHONNET using clock positions or compass directions
-
-STEP 2 - DISTANCE MEASUREMENT:
-For EACH boule:
-- Measure edge-to-edge distance to cochonnet (not center-to-center)
-- Estimate in millimeters or centimeters
-- Use the known boule diameter (~73mm) as a reference scale
-- Account for camera perspective and angle
-
-STEP 3 - POSITION DESCRIPTION:
-Describe each boule's location relative to cochonnet:
-- Use clear directional terms: "above", "below", "to the left", "to the right", "upper-right", etc.
-- OR use clock positions: "at 12 o'clock", "at 3 o'clock", etc.
-- This is CRITICAL since all boules look identical (metallic/silver)
-
-STEP 4 - DETERMINE WINNER:
-- Identify which boule is closest
-- State the margin (difference to 2nd closest)
-- Provide confidence level
-
-OUTPUT FORMAT:
-
-COCHONNET: Located at [describe position in image - center, lower-right, etc.]
-
-BOULE 1 - [POSITION relative to cochonnet: e.g., "Upper-left" or "At 11 o'clock"]:
-- Distance: ~[X]mm
-- Notable features: [any marks, lighting, shadows that help identify it]
-- Confidence: [high/medium/low]
-
-BOULE 2 - [POSITION relative to cochonnet: e.g., "Bottom" or "At 6 o'clock"]:
-- Distance: ~[X]mm  
-- Notable features: [any marks, lighting, shadows that help identify it]
-- Confidence: [high/medium/low]
-
-[Additional boules if present, always with clear POSITION labels...]
-
-WINNER: The boule [POSITION - e.g., "upper-left"] is closest by approximately [X]mm
-MARGIN: [X]mm difference
-CONFIDENCE: [high/medium/low]
-RECOMMENDATION: [If margin < 5mm: "Measure manually - too close to call visually"]
-
-NOTES: [Any perspective issues, difficult angles, or other factors affecting accuracy]`;
+// The AI only locates the balls; all measurements are done in JavaScript
+const ANALYSIS_PROMPT = `Locate the balls in this pétanque photo.
+- The cochonnet is the small target ball (30mm).
+- The boules are the larger metal balls.
+Return a tight bounding box around the visible outline of each ball (exclude shadows), as [ymin, xmin, ymax, xmax] normalized to 0-1000.
+Reply with JSON only:
+{"cochonnet": [ymin, xmin, ymax, xmax], "boules": [[ymin, xmin, ymax, xmax]]}
+If there is no cochonnet, set "cochonnet" to null.`;
 
 // Google Gemini Vision API call (FREE TIER AVAILABLE!)
 async function callGeminiAPI(apiKey, imageData, provider = 'gemini') {
@@ -366,10 +356,11 @@ async function callGeminiAPI(apiKey, imageData, provider = 'gemini') {
     const model = 'gemini-3.5-flash-lite';
 
     // Use the correct, working model
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
         },
         body: JSON.stringify({
             contents: [{
@@ -382,7 +373,8 @@ async function callGeminiAPI(apiKey, imageData, provider = 'gemini') {
                         }
                     }
                 ]
-            }]
+            }],
+            generationConfig: { responseMimeType: 'application/json' }
         })
     });
 
@@ -410,7 +402,7 @@ async function callOpenAIAPI(apiKey, imageData) {
             'Authorization': `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-            model: 'gpt-4o',
+            model: 'gpt-6-luna',
             messages: [
                 {
                     role: 'user',
@@ -426,7 +418,9 @@ async function callOpenAIAPI(apiKey, imageData) {
                     ]
                 }
             ],
-            max_tokens: 500
+            reasoning_effort: 'low',
+            response_format: { type: 'json_object' },
+            max_completion_tokens: 4000
         })
     });
 
@@ -439,65 +433,92 @@ async function callOpenAIAPI(apiKey, imageData) {
     return data.choices[0].message.content;
 }
 
-// Display results
-// Display results - simplified for end users
-function displayResults(analysis) {
-    const resultsSection = document.getElementById('resultsSection');
-    const resultsContent = document.getElementById('resultsContent');
+// Escape text before inserting it into innerHTML
+function escapeHtml(text) {
+    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return String(text).replace(/[&<>"']/g, (char) => entities[char]);
+}
 
-    // Parse the analysis to extract key information
-    const lines = analysis.split('\n');
-    let winner = '';
-    let margin = '';
-    let confidence = '';
-    let recommendation = '';
+// Below this difference the app does not name a winner. To be tuned against a tape measure.
+const TOO_CLOSE_MM = 10;
+const COCHONNET_MM = 30;
 
-    lines.forEach(line => {
-        const trimmed = line.trim();
-        if (trimmed.startsWith('WINNER:')) {
-            winner = trimmed.replace('WINNER:', '').trim();
-        } else if (trimmed.startsWith('MARGIN:')) {
-            margin = trimmed.replace('MARGIN:', '').trim();
-        } else if (trimmed.startsWith('CONFIDENCE:')) {
-            confidence = trimmed.replace('CONFIDENCE:', '').trim();
-        } else if (trimmed.startsWith('RECOMMENDATION:')) {
-            recommendation = trimmed.replace('RECOMMENDATION:', '').trim();
-        }
+// Convert a normalized bounding box to a circle in image pixels
+function toCircle(box, width, height) {
+    if (!Array.isArray(box) || box.length !== 4 || !box.every(Number.isFinite)) return null;
+    const [ymin, xmin, ymax, xmax] = box;
+    const w = (xmax - xmin) * width / 1000;
+    const h = (ymax - ymin) * height / 1000;
+    if (w <= 0 || h <= 0) return null;
+    return { x: (xmin + xmax) * width / 2000, y: (ymin + ymax) * height / 2000, r: (w + h) / 4 };
+}
+
+// Edge-to-edge distance from each boule to the cochonnet, closest first
+function measure(jack, boules) {
+    const mmPerPx = COCHONNET_MM / (2 * jack.r);
+    return boules.map((boule) => {
+        const px = Math.max(0, Math.hypot(boule.x - jack.x, boule.y - jack.y) - boule.r - jack.r);
+        return { ...boule, px, mm: px * mmPerPx };
+    }).sort((a, b) => a.px - b.px);
+}
+
+// Draw the detected circles on the photo so players can check them at a glance
+function annotate(image, jack, boules) {
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const size = Math.max(image.width, image.height);
+    ctx.lineWidth = size / 300;
+    ctx.font = `bold ${size / 25}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    [jack, ...boules].forEach((ball, i) => {
+        ctx.strokeStyle = ctx.fillStyle = i === 0 ? '#f39c12' : i === 1 ? '#27ae60' : '#e74c3c';
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.r, 0, 2 * Math.PI);
+        ctx.stroke();
+        if (i > 0) ctx.fillText(i, ball.x, ball.y);
     });
+    return canvas.toDataURL('image/jpeg', 0.9);
+}
 
-    // Build clean user-facing results
-    let formattedHTML = '';
+const formatDistance = (px, mm) => `${Math.round(px)} px (≈ ${Math.round(mm)} mm)`;
 
-    if (winner) {
-        formattedHTML += `<div class="winner">🏆 ${winner}</div>`;
+// Display results
+async function displayResults(analysis) {
+    const image = await loadImage(currentImage);
+    let data;
+    try {
+        data = JSON.parse(analysis.replace(/```json|```/g, '').trim());
+    } catch {
+        throw new Error(t('errorDetection'));
     }
+    const jack = toCircle(data.cochonnet, image.width, image.height);
+    const found = (Array.isArray(data.boules) ? data.boules : [])
+        .map((box) => toCircle(box, image.width, image.height)).filter(Boolean);
+    if (!jack || found.length === 0) throw new Error(t('errorDetection'));
 
-    if (margin) {
-        formattedHTML += `<div class="result-info"><strong>${t('marginLabel')}:</strong> ${margin}</div>`;
+    const boules = measure(jack, found);
+    document.getElementById('preview').src = annotate(image, jack, boules);
+
+    const margin = boules.length > 1 ? boules[1].mm - boules[0].mm : null;
+    const tooClose = margin !== null && margin < TOO_CLOSE_MM;
+    let html = `<div class="winner">${tooClose ? `📏 ${t('tooClose')}` : `🏆 ${t('winnerText')}`}</div>`;
+    boules.forEach((boule, i) => {
+        html += `<div class="result-info"><strong>${t('bouleLabel')} ${i + 1}:</strong> ${formatDistance(boule.px, boule.mm)}</div>`;
+    });
+    if (margin !== null) {
+        html += `<div class="result-info"><strong>${t('marginLabel')}:</strong> ${formatDistance(boules[1].px - boules[0].px, margin)}</div>`;
     }
+    html += `<div class="recommendation">${t('checkCircles')}</div>`;
+    html += `<details class="technical-details"><summary>${t('technicalDetailsLabel')}</summary><pre>${escapeHtml(analysis)}</pre></details>`;
 
-    if (confidence) {
-        const confidenceClass = confidence.toLowerCase().includes('high') ? 'confidence-high' :
-            confidence.toLowerCase().includes('low') ? 'confidence-low' : 'confidence-medium';
-        formattedHTML += `<div class="result-info ${confidenceClass}"><strong>${t('confidenceLabel')}:</strong> ${confidence}</div>`;
-    }
-
-    if (recommendation) {
-        formattedHTML += `<div class="recommendation">💡 ${recommendation}</div>`;
-    }
-
-    // Technical details (collapsed by default)
-    formattedHTML += `
-        <details class="technical-details">
-            <summary>${t('technicalDetailsLabel')}</summary>
-            <pre>${analysis}</pre>
-        </details>
-    `;
-
-    resultsContent.innerHTML = formattedHTML;
+    document.getElementById('resultsContent').innerHTML = html;
+    const resultsSection = document.getElementById('resultsSection');
     resultsSection.classList.remove('hidden');
-
-    // Scroll to results
     resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
@@ -507,9 +528,9 @@ function displayError(message) {
 
     resultsContent.innerHTML = `
         <div class="error">
-            <strong>Error:</strong> ${message}
+            <strong>${t('errorLabel')}:</strong> ${escapeHtml(message)}
             <br><br>
-            Please check your API key and try again.
+            ${t('errorHint')}
         </div>
     `;
 
@@ -524,8 +545,11 @@ function showLoading(show) {
 function reset() {
     currentImage = null;
     document.getElementById('imageInput').value = '';
+    document.getElementById('uploadInput').value = '';
     document.getElementById('previewSection').classList.add('hidden');
     document.getElementById('resultsSection').classList.add('hidden');
+
+    document.getElementById('imageInput').click();
 
     // Clear canvas
     const canvas = document.getElementById('annotationCanvas');
