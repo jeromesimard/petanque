@@ -2,9 +2,94 @@
 let currentImage = null;
 const API_KEY_STORAGE = 'petanque_api_key';
 const API_PROVIDER_STORAGE = 'petanque_api_provider';
+const LANGUAGE_STORAGE = 'petanque_language';
+
+// Translations
+const translations = {
+    fr: {
+        title: 'Distance Pétanque',
+        subtitle: 'Quelle boule est la plus proche du cochonnet ?',
+        settingsTitle: '⚙️ Configuration API',
+        providerLabel: 'Fournisseur IA :',
+        providerGeminiLite: 'Google Gemini Flash Lite (GRATUIT - Bon)',
+        providerGeminiPro: 'Google Gemini Pro (GRATUIT - Meilleur)',
+        providerOpenAI: 'OpenAI GPT-4o (Payant - Le meilleur)',
+        apiKeyLabel: 'Clé API :',
+        apiKeyPlaceholder: 'Votre clé API Google',
+        saveButton: 'Enregistrer',
+        helpGemini: '<strong>Google Gemini (GRATUIT) :</strong><br>1. Aller sur <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a><br>2. Cliquer sur "Get API Key" (compte Google requis)<br>3. Copier la clé complète (peut commencer par AIza, AQ, ou autres préfixes)<br>4. Gratuit : 60 requêtes/minute',
+        helpOpenAI: '<strong>OpenAI (Payant) :</strong><br>Obtenir la clé sur <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a><br>Compte payant requis (~0,01-0,05$ par image)',
+        helpStorage: '<em>Votre clé API est stockée localement dans votre navigateur uniquement.</em>',
+        uploadButton: 'Prendre une Photo ou Téléverser',
+        photoTipsTitle: '📸 Conseils pour des résultats précis :',
+        photoTip1: '• Prendre la photo directement au-dessus (vue d\'oiseau)',
+        photoTip2: '• Garder l\'appareil parallèle au sol',
+        photoTip3: '• Se rapprocher - remplir le cadre avec les boules uniquement',
+        photoTip4: '• Bon éclairage, éviter les ombres marquées',
+        photoTip5: '• Pour les cas très serrés, l\'app peut suggérer de mesurer',
+        analyzeButton: 'Analyser la Distance',
+        resultsTitle: 'Résultats',
+        anotherPhotoButton: 'Prendre une Autre Photo',
+        analyzingText: 'Analyse en cours...',
+        settingsButton: '⚙️ Paramètres',
+        errorNoKey: 'Veuillez configurer votre clé API dans les paramètres d\'abord',
+        errorNoImage: 'Veuillez sélectionner une image d\'abord',
+        errorApiKey: 'Clé API invalide. Veuillez vérifier et réessayer.',
+        errorShort: 'La clé API semble trop courte. Veuillez vérifier et réessayer.',
+        errorOpenAI: 'Format de clé API invalide. Les clés OpenAI commencent par "sk-"',
+        keySaved: 'Clé API enregistrée !',
+        enterKey: 'Veuillez entrer une clé API',
+        cochonnetLabel: 'Cochonnet',
+        bouleLabel: 'Boule',
+        languageLabel: '🌐 Langue :'
+    },
+    en: {
+        title: 'Pétanque Distance',
+        subtitle: 'Which boule is closest to the cochonnet?',
+        settingsTitle: '⚙️ API Configuration',
+        providerLabel: 'AI Provider:',
+        providerGeminiLite: 'Google Gemini Flash Lite (FREE - Good)',
+        providerGeminiPro: 'Google Gemini Pro (FREE - Better)',
+        providerOpenAI: 'OpenAI GPT-4o (Paid - Best)',
+        apiKeyLabel: 'API Key:',
+        apiKeyPlaceholder: 'Your Google API key',
+        saveButton: 'Save Key',
+        helpGemini: '<strong>Google Gemini (FREE):</strong><br>1. Go to <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a><br>2. Click "Get API Key" (requires Google account)<br>3. Copy the entire key (may start with AIza, AQ, or other prefixes)<br>4. Free tier: 60 requests/minute',
+        helpOpenAI: '<strong>OpenAI (Paid):</strong><br>Get key from <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a><br>Requires paid account (~$0.01-0.05 per image)',
+        helpStorage: '<em>Your API key is stored locally in your browser only.</em>',
+        uploadButton: 'Take Photo or Upload',
+        photoTipsTitle: '📸 Tips for accurate results:',
+        photoTip1: '• Take photo directly above (bird\'s eye view)',
+        photoTip2: '• Keep camera parallel to ground',
+        photoTip3: '• Get close - fill frame with balls only',
+        photoTip4: '• Good lighting, avoid harsh shadows',
+        photoTip5: '• For very close calls, app may suggest measuring',
+        analyzeButton: 'Analyze Distance',
+        resultsTitle: 'Results',
+        anotherPhotoButton: 'Take Another Photo',
+        analyzingText: 'Analyzing image...',
+        settingsButton: '⚙️ Settings',
+        errorNoKey: 'Please configure your API key in settings first',
+        errorNoImage: 'Please select an image first',
+        errorApiKey: 'Invalid API key format. Please check and try again.',
+        errorShort: 'API key seems too short. Please check and try again.',
+        errorOpenAI: 'Invalid API key format. OpenAI keys start with "sk-"',
+        keySaved: 'API key saved!',
+        enterKey: 'Please enter an API key',
+        cochonnetLabel: 'Cochonnet',
+        bouleLabel: 'Boule',
+        languageLabel: '🌐 Language:'
+    }
+};
+
+let currentLanguage = 'fr'; // Default to French
 
 // Initialize on load
 document.addEventListener('DOMContentLoaded', () => {
+    // Load saved language (default French)
+    const savedLanguage = localStorage.getItem(LANGUAGE_STORAGE) || 'fr';
+    currentLanguage = savedLanguage;
+
     // Load saved API key and provider
     const savedKey = localStorage.getItem(API_KEY_STORAGE);
     const savedProvider = localStorage.getItem(API_PROVIDER_STORAGE) || 'gemini';
@@ -17,7 +102,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     document.getElementById('apiProvider').value = savedProvider;
+    document.getElementById('language').value = savedLanguage;
     updateApiKeyPlaceholder(savedProvider);
+
+    // Apply translations
+    applyTranslations();
 
     // Setup image input handler
     document.getElementById('imageInput').addEventListener('change', handleImageSelect);
@@ -26,7 +115,60 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('apiProvider').addEventListener('change', (e) => {
         updateApiKeyPlaceholder(e.target.value);
     });
+
+    // Setup language change handler
+    document.getElementById('language').addEventListener('change', (e) => {
+        changeLanguage(e.target.value);
+    });
 });
+
+// Language management
+function changeLanguage(lang) {
+    currentLanguage = lang;
+    localStorage.setItem(LANGUAGE_STORAGE, lang);
+    applyTranslations();
+}
+
+function t(key) {
+    return translations[currentLanguage][key] || translations['en'][key] || key;
+}
+
+function applyTranslations() {
+    // Header
+    document.querySelector('h1').textContent = t('title');
+    document.querySelector('.subtitle').textContent = t('subtitle');
+
+    // Settings panel
+    document.querySelector('.settings-panel h3').textContent = t('settingsTitle');
+    document.querySelector('label[for="language"]').textContent = t('languageLabel');
+    document.querySelector('label[for="apiProvider"]').textContent = t('providerLabel');
+    document.querySelector('label[for="apiKey"]').textContent = t('apiKeyLabel');
+    document.getElementById('apiKey').placeholder = t('apiKeyPlaceholder');
+    document.querySelector('.settings-panel button').textContent = t('saveButton');
+
+    // Provider options
+    const providerSelect = document.getElementById('apiProvider');
+    providerSelect.options[0].text = t('providerGeminiLite');
+    providerSelect.options[1].text = t('providerGeminiPro');
+    providerSelect.options[2].text = t('providerOpenAI');
+
+    // Help text
+    const helpText = t('helpGemini') + '<br><br>' + t('helpOpenAI') + '<br><br>' + t('helpStorage');
+    document.querySelector('.help-text').innerHTML = helpText;
+
+    // Upload section
+    document.querySelector('.upload-label span:last-child').textContent = t('uploadButton');
+    document.querySelector('.photo-tips strong').textContent = t('photoTipsTitle');
+    const tips = document.querySelectorAll('.photo-tips')[0];
+    tips.innerHTML = `<strong>${t('photoTipsTitle')}</strong><br>${t('photoTip1')}<br>${t('photoTip2')}<br>${t('photoTip3')}<br>${t('photoTip4')}<br>${t('photoTip5')}`;
+
+    // Buttons
+    document.getElementById('analyzeBtn').textContent = t('analyzeButton');
+    document.querySelector('#resultsSection h2').textContent = t('resultsTitle');
+    document.querySelector('#resultsSection .btn-secondary').textContent = t('anotherPhotoButton');
+    document.querySelector('#loading p').textContent = t('analyzingText');
+    document.querySelector('footer .btn-settings').textContent = t('settingsButton');
+}
 
 // Settings management
 function toggleSettings() {
@@ -98,13 +240,13 @@ async function analyzeImage() {
     const provider = localStorage.getItem(API_PROVIDER_STORAGE) || 'gemini';
 
     if (!apiKey) {
-        alert('Please configure your API key in settings first');
+        alert(t('errorNoKey'));
         toggleSettings();
         return;
     }
 
     if (!currentImage) {
-        alert('Please select an image first');
+        alert(t('errorNoImage'));
         return;
     }
 
@@ -419,7 +561,7 @@ function drawAnnotations(ctx, objects, width, height) {
         ctx.fill();
 
         // Label
-        drawLabel(ctx, c.x, c.y - (c.radius || 20) - 20 * scale, 'Cochonnet', '#ff0000');
+        drawLabel(ctx, c.x, c.y - (c.radius || 20) - 20 * scale, t('cochonnetLabel'), '#ff0000');
     }
 
     // Draw boules and measurement lines

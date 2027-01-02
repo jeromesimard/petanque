@@ -14,42 +14,50 @@
 <body>
   <div class="container">
     <header>
-      <h1>🎯 Pétanque Distance</h1>
-      <p class="subtitle">Which boule is closest to the cochonnet?</p>
+      <h1>🎯 Distance Pétanque</h1>
+      <p class="subtitle">Quelle boule est la plus proche du cochonnet ?</p>
     </header>
 
     <main>
       <!-- Settings Panel -->
       <div class="settings-panel" id="settingsPanel">
-        <h3>⚙️ API Configuration</h3>
+        <h3>⚙️ Configuration API</h3>
 
         <div class="form-group">
-          <label for="apiProvider">AI Provider:</label>
-          <select id="apiProvider">
-            <option value="gemini">Google Gemini Flash Lite (FREE - Good)</option>
-            <option value="gemini-pro">Google Gemini Pro (FREE - Better)</option>
-            <option value="openai">OpenAI GPT-4o (Paid - Best)</option>
+          <label for="language">🌐 Langue :</label>
+          <select id="language">
+            <option value="fr">Français</option>
+            <option value="en">English</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label for="apiKey">API Key:</label>
-          <input type="password" id="apiKey" placeholder="Your Google API key">
-          <button onclick="saveApiKey()" class="btn-secondary">Save Key</button>
+          <label for="apiProvider">Fournisseur IA :</label>
+          <select id="apiProvider">
+            <option value="gemini">Google Gemini Flash Lite (GRATUIT - Bon)</option>
+            <option value="gemini-pro">Google Gemini Pro (GRATUIT - Meilleur)</option>
+            <option value="openai">OpenAI GPT-4o (Payant - Le meilleur)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="apiKey">Clé API :</label>
+          <input type="password" id="apiKey" placeholder="Votre clé API Google">
+          <button onclick="saveApiKey()" class="btn-secondary">Enregistrer</button>
         </div>
 
         <div class="help-text">
-          <strong>Google Gemini (FREE):</strong><br>
-          1. Go to <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a><br>
-          2. Click "Get API Key" (requires Google account)<br>
-          3. Copy the entire key (may start with AIza, AQ, or other prefixes)<br>
-          4. Free tier: 60 requests/minute<br>
+          <strong>Google Gemini (GRATUIT) :</strong><br>
+          1. Aller sur <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a><br>
+          2. Cliquer sur "Get API Key" (compte Google requis)<br>
+          3. Copier la clé complète (peut commencer par AIza, AQ, ou autres préfixes)<br>
+          4. Gratuit : 60 requêtes/minute<br>
           <br>
-          <strong>OpenAI (Paid):</strong><br>
-          Get key from <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a><br>
-          Requires paid account (~$0.01-0.05 per image)<br>
+          <strong>OpenAI (Payant) :</strong><br>
+          Obtenir la clé sur <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a><br>
+          Compte payant requis (~0,01-0,05$ par image)<br>
           <br>
-          <em>Your API key is stored locally in your browser only.</em>
+          <em>Votre clé API est stockée localement dans votre navigateur uniquement.</em>
         </div>
       </div>
 
@@ -58,15 +66,15 @@
         <input type="file" id="imageInput" accept="image/*" capture="environment">
         <label for="imageInput" class="upload-label">
           <span class="upload-icon">📷</span>
-          <span>Take Photo or Upload</span>
+          <span>Prendre une Photo ou Téléverser</span>
         </label>
         <div class="photo-tips">
-          <strong>📸 Tips for accurate results:</strong><br>
-          • Take photo directly above (bird's eye view)<br>
-          • Keep camera parallel to ground<br>
-          • Get close - fill frame with balls only<br>
-          • Good lighting, avoid harsh shadows<br>
-          • For very close calls, app may suggest measuring
+          <strong>📸 Conseils pour des résultats précis :</strong><br>
+          • Prendre la photo directement au-dessus (vue d'oiseau)<br>
+          • Garder l'appareil parallèle au sol<br>
+          • Se rapprocher - remplir le cadre avec les boules uniquement<br>
+          • Bon éclairage, éviter les ombres marquées<br>
+          • Pour les cas très serrés, l'app peut suggérer de mesurer
         </div>
       </div>
 
@@ -77,30 +85,30 @@
           <canvas id="annotationCanvas"></canvas>
         </div>
         <button onclick="analyzeImage()" class="btn-primary" id="analyzeBtn">
-          Analyze Distance
+          Analyser la Distance
         </button>
       </div>
 
       <!-- Results Section -->
       <div id="resultsSection" class="results-section hidden">
-        <h2>Results</h2>
+        <h2>Résultats</h2>
         <div id="resultsContent"></div>
-        <button onclick="reset()" class="btn-secondary">Take Another Photo</button>
+        <button onclick="reset()" class="btn-secondary">Prendre une Autre Photo</button>
       </div>
 
       <!-- Loading Indicator -->
       <div id="loading" class="loading hidden">
         <div class="spinner"></div>
-        <p>Analyzing image...</p>
+        <p>Analyse en cours...</p>
       </div>
     </main>
 
     <footer>
-      <button onclick="toggleSettings()" class="btn-settings">⚙️ Settings</button>
+      <button onclick="toggleSettings()" class="btn-settings">⚙️ Paramètres</button>
     </footer>
   </div>
 
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 
 </html>
