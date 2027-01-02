@@ -301,54 +301,60 @@ async function analyzeImage() {
 }
 
 // Shared prompt for both APIs
-const ANALYSIS_PROMPT = `You are a precise pétanque distance analyzer. Analyze this photo and provide EXACT COORDINATES.
+const ANALYSIS_PROMPT = `You are analyzing a pétanque game photo to determine which boule is closest to the cochonnet.
 
-STEP 1 - IDENTIFY OBJECTS AND COORDINATES:
-Look at the image dimensions and identify:
-- Cochonnet: Estimate its center position as (x, y) coordinates and radius in pixels
-- Each Boule: Estimate center position (x, y) and radius in pixels
-- Note color/appearance for identification
+IMPORTANT CONTEXT:
+- Pétanque boules are metallic/silver colored (NOT colored like bocce balls)
+- You MUST identify boules by their POSITION relative to the cochonnet, not by color
+- Use directional terms: "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right"
 
-STEP 2 - DISTANCE ANALYSIS:
+ANALYSIS STEPS:
+
+STEP 1 - IDENTIFY OBJECTS:
+- Locate the cochonnet (small target ball, usually 25-35mm diameter)
+- Identify all boules (larger metal balls, ~73mm diameter, metallic/silver appearance)
+- Note each boule's position RELATIVE TO THE COCHONNET using clock positions or compass directions
+
+STEP 2 - DISTANCE MEASUREMENT:
 For EACH boule:
-- Calculate edge-to-edge distance to cochonnet (subtract radii from center distance)
-- Convert pixel distance to real-world estimate using boule diameter reference (~73mm standard)
-- Consider perspective and camera angle
+- Measure edge-to-edge distance to cochonnet (not center-to-center)
+- Estimate in millimeters or centimeters
+- Use the known boule diameter (~73mm) as a reference scale
+- Account for camera perspective and angle
 
-STEP 3 - DETERMINE WINNER:
-Pick the closest boule, even if very close. State margin of victory.
+STEP 3 - POSITION DESCRIPTION:
+Describe each boule's location relative to cochonnet:
+- Use clear directional terms: "above", "below", "to the left", "to the right", "upper-right", etc.
+- OR use clock positions: "at 12 o'clock", "at 3 o'clock", etc.
+- This is CRITICAL since all boules look identical (metallic/silver)
 
-OUTPUT FORMAT (STRICT - must be parseable):
+STEP 4 - DETERMINE WINNER:
+- Identify which boule is closest
+- State the margin (difference to 2nd closest)
+- Provide confidence level
 
-IMAGE_DIMENSIONS: width=[W]px height=[H]px
+OUTPUT FORMAT:
 
-COCHONNET:
-- Position: x=[X]px y=[Y]px
-- Radius: [R]px
-- Color: [color]
+COCHONNET: Located at [describe position in image - center, lower-right, etc.]
 
-BOULE_1:
-- Position: x=[X]px y=[Y]px
-- Radius: [R]px
-- Color: [color]
-- Edge_Distance: [N]px (~[M]mm)
+BOULE 1 - [POSITION relative to cochonnet: e.g., "Upper-left" or "At 11 o'clock"]:
+- Distance: ~[X]mm
+- Notable features: [any marks, lighting, shadows that help identify it]
 - Confidence: [high/medium/low]
 
-BOULE_2:
-- Position: x=[X]px y=[Y]px
-- Radius: [R]px
-- Color: [color]
-- Edge_Distance: [N]px (~[M]mm)
+BOULE 2 - [POSITION relative to cochonnet: e.g., "Bottom" or "At 6 o'clock"]:
+- Distance: ~[X]mm  
+- Notable features: [any marks, lighting, shadows that help identify it]
 - Confidence: [high/medium/low]
 
-[Additional boules if present...]
+[Additional boules if present, always with clear POSITION labels...]
 
-WINNER: [Color] boule by approximately [X]mm
-MARGIN: [difference between 1st and 2nd]
+WINNER: The boule [POSITION - e.g., "upper-left"] is closest by approximately [X]mm
+MARGIN: [X]mm difference
 CONFIDENCE: [high/medium/low]
-RECOMMENDATION: [If margin < 5mm, suggest "Use measuring tool for verification"]
+RECOMMENDATION: [If margin < 5mm: "Measure manually - too close to call visually"]
 
-NOTES: [Any perspective issues, shadows, or factors affecting accuracy]`;
+NOTES: [Any perspective issues, difficult angles, or other factors affecting accuracy]`;
 
 // Google Gemini Vision API call (FREE TIER AVAILABLE!)
 async function callGeminiAPI(apiKey, imageData, provider = 'gemini') {
@@ -438,14 +444,14 @@ async function callOpenAIAPI(apiKey, imageData) {
 function displayResults(analysis) {
     const resultsSection = document.getElementById('resultsSection');
     const resultsContent = document.getElementById('resultsContent');
-    
+
     // Parse the analysis to extract key information
     const lines = analysis.split('\n');
     let winner = '';
     let margin = '';
     let confidence = '';
     let recommendation = '';
-    
+
     lines.forEach(line => {
         const trimmed = line.trim();
         if (trimmed.startsWith('WINNER:')) {
@@ -458,28 +464,28 @@ function displayResults(analysis) {
             recommendation = trimmed.replace('RECOMMENDATION:', '').trim();
         }
     });
-    
+
     // Build clean user-facing results
     let formattedHTML = '';
-    
+
     if (winner) {
         formattedHTML += `<div class="winner">🏆 ${winner}</div>`;
     }
-    
+
     if (margin) {
         formattedHTML += `<div class="result-info"><strong>${t('marginLabel')}:</strong> ${margin}</div>`;
     }
-    
+
     if (confidence) {
-        const confidenceClass = confidence.toLowerCase().includes('high') ? 'confidence-high' : 
-                               confidence.toLowerCase().includes('low') ? 'confidence-low' : 'confidence-medium';
+        const confidenceClass = confidence.toLowerCase().includes('high') ? 'confidence-high' :
+            confidence.toLowerCase().includes('low') ? 'confidence-low' : 'confidence-medium';
         formattedHTML += `<div class="result-info ${confidenceClass}"><strong>${t('confidenceLabel')}:</strong> ${confidence}</div>`;
     }
-    
+
     if (recommendation) {
         formattedHTML += `<div class="recommendation">💡 ${recommendation}</div>`;
     }
-    
+
     // Technical details (collapsed by default)
     formattedHTML += `
         <details class="technical-details">
@@ -487,10 +493,10 @@ function displayResults(analysis) {
             <pre>${analysis}</pre>
         </details>
     `;
-    
+
     resultsContent.innerHTML = formattedHTML;
     resultsSection.classList.remove('hidden');
-    
+
     // Scroll to results
     resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
