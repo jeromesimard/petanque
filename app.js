@@ -43,7 +43,10 @@ const translations = {
         bouleLabel: 'Boule',
         languageLabel: '🌐 Langue :',
         showUploadLabel: '📤 Afficher le bouton de téléversement :',
-        uploadFromGallery: 'Téléverser une Photo'
+        uploadFromGallery: 'Téléverser une Photo',
+        marginLabel: 'Écart',
+        confidenceLabel: 'Confiance',
+        technicalDetailsLabel: '🔧 Détails techniques (debug)'
     },
     en: {
         title: 'Pétanque Distance',
@@ -81,7 +84,10 @@ const translations = {
         bouleLabel: 'Boule',
         languageLabel: '🌐 Language:',
         showUploadLabel: '📤 Show upload button:',
-        uploadFromGallery: 'Upload Photo'
+        uploadFromGallery: 'Upload Photo',
+        marginLabel: 'Margin',
+        confidenceLabel: 'Confidence',
+        technicalDetailsLabel: '🔧 Technical details (debug)'
     }
 };
 
@@ -428,34 +434,67 @@ async function callOpenAIAPI(apiKey, imageData) {
 }
 
 // Display results
+// Display results - simplified for end users
 function displayResults(analysis) {
     const resultsSection = document.getElementById('resultsSection');
     const resultsContent = document.getElementById('resultsContent');
-
-    // Try to parse coordinates and draw visualization
-    drawVisualization(analysis);
-
-    // Parse the analysis to highlight the winner
+    
+    // Parse the analysis to extract key information
     const lines = analysis.split('\n');
-    let formattedHTML = '';
-
+    let winner = '';
+    let margin = '';
+    let confidence = '';
+    let recommendation = '';
+    
     lines.forEach(line => {
         const trimmed = line.trim();
         if (trimmed.startsWith('WINNER:')) {
-            const winner = trimmed.replace('WINNER:', '').trim();
-            formattedHTML += `<div class="winner">🏆 ${winner}</div>`;
-        } else if (trimmed.startsWith('COCHONNET:') ||
-            trimmed.startsWith('BOULE') ||
-            trimmed.startsWith('MARGIN:') ||
-            trimmed.startsWith('CONFIDENCE:') ||
-            trimmed.startsWith('RECOMMENDATION:')) {
-            formattedHTML += `<div class="distance-info"><strong>${trimmed}</strong></div>`;
-        } else if (trimmed.startsWith('- ')) {
-            formattedHTML += `<div class="distance-info">${trimmed}</div>`;
-        } else if (trimmed && !trimmed.startsWith('IMAGE_') && !trimmed.startsWith('NOTES:')) {
-            formattedHTML += `<p>${trimmed}</p>`;
+            winner = trimmed.replace('WINNER:', '').trim();
+        } else if (trimmed.startsWith('MARGIN:')) {
+            margin = trimmed.replace('MARGIN:', '').trim();
+        } else if (trimmed.startsWith('CONFIDENCE:')) {
+            confidence = trimmed.replace('CONFIDENCE:', '').trim();
+        } else if (trimmed.startsWith('RECOMMENDATION:')) {
+            recommendation = trimmed.replace('RECOMMENDATION:', '').trim();
         }
     });
+    
+    // Build clean user-facing results
+    let formattedHTML = '';
+    
+    if (winner) {
+        formattedHTML += `<div class="winner">🏆 ${winner}</div>`;
+    }
+    
+    if (margin) {
+        formattedHTML += `<div class="result-info"><strong>${t('marginLabel')}:</strong> ${margin}</div>`;
+    }
+    
+    if (confidence) {
+        const confidenceClass = confidence.toLowerCase().includes('high') ? 'confidence-high' : 
+                               confidence.toLowerCase().includes('low') ? 'confidence-low' : 'confidence-medium';
+        formattedHTML += `<div class="result-info ${confidenceClass}"><strong>${t('confidenceLabel')}:</strong> ${confidence}</div>`;
+    }
+    
+    if (recommendation) {
+        formattedHTML += `<div class="recommendation">💡 ${recommendation}</div>`;
+    }
+    
+    // Technical details (collapsed by default)
+    formattedHTML += `
+        <details class="technical-details">
+            <summary>${t('technicalDetailsLabel')}</summary>
+            <pre>${analysis}</pre>
+        </details>
+    `;
+    
+    resultsContent.innerHTML = formattedHTML;
+    resultsSection.classList.remove('hidden');
+    
+    // Scroll to results
+    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
 
     resultsContent.innerHTML = formattedHTML;
     resultsSection.classList.remove('hidden');
@@ -465,36 +504,9 @@ function displayResults(analysis) {
 }
 
 // Parse coordinates from AI response and draw on canvas
-function drawVisualization(analysisText) {
-    const canvas = document.getElementById('annotationCanvas');
-    const img = document.getElementById('preview');
-
-    if (!canvas || !img) return;
-
-    // Set canvas size to match image
-    canvas.width = img.naturalWidth || img.width;
-    canvas.height = img.naturalHeight || img.height;
-    canvas.style.width = img.width + 'px';
-    canvas.style.height = img.height + 'px';
-
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Parse the analysis for coordinates
-    const objects = parseCoordinates(analysisText);
-
-    if (objects.cochonnet && objects.boules.length > 0) {
-        // Draw annotations
-        drawAnnotations(ctx, objects, canvas.width, canvas.height);
-    }
 }
 
 // Parse coordinates from AI response
-function parseCoordinates(text) {
-    const result = {
-        cochonnet: null,
-        boules: []
-    };
 
     const lines = text.split('\n');
     let currentObject = null;
@@ -556,12 +568,6 @@ function parseCoordinates(text) {
 }
 
 // Draw measurement annotations on canvas
-function drawAnnotations(ctx, objects, width, height) {
-    const scale = width / 1000; // Scaling factor
-
-    // Style settings
-    ctx.lineWidth = 3 * scale;
-    ctx.font = `bold ${16 * scale}px Arial`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
@@ -631,15 +637,6 @@ function drawAnnotations(ctx, objects, width, height) {
 }
 
 // Helper: Get color for boule
-function getBouleColor(colorName) {
-    const colorMap = {
-        'blue': '#0066ff',
-        'yellow': '#ffcc00',
-        'red': '#ff0000',
-        'green': '#00cc00',
-        'metal': '#888888',
-        'silver': '#c0c0c0'
-    };
 
     const lower = colorName.toLowerCase();
     for (let key in colorMap) {
@@ -652,36 +649,8 @@ function getBouleColor(colorName) {
 }
 
 // Helper: Draw label with background
-function drawLabel(ctx, x, y, text, color, isDistance = false) {
-    const padding = 5;
-    const metrics = ctx.measureText(text);
-    const textWidth = metrics.width;
-    const textHeight = 16 * (ctx.canvas.width / 1000);
-
-    // Background
-    ctx.fillStyle = isDistance ? 'rgba(255, 255, 255, 0.95)' : 'rgba(0, 0, 0, 0.7)';
-    ctx.fillRect(
-        x - textWidth / 2 - padding,
-        y - textHeight / 2 - padding,
-        textWidth + padding * 2,
-        textHeight + padding * 2
-    );
-
-    // Text
-    ctx.fillStyle = isDistance ? color : '#ffffff';
-    ctx.fillText(text, x, y);
-}
 
 // Helper: Calculate distance between two objects
-function calculateDistance(obj1, obj2) {
-    const dx = obj2.x - obj1.x;
-    const dy = obj2.y - obj1.y;
-    const centerDist = Math.sqrt(dx * dx + dy * dy);
-    const edgeDist = centerDist - (obj1.radius || 40) - (obj2.radius || 20);
-    // Rough conversion: assuming 73mm boule diameter maps to radius in pixels
-    const pixelToMm = 73 / ((obj1.radius || 40) * 2);
-    return edgeDist * pixelToMm;
-}
 
 function displayError(message) {
     const resultsSection = document.getElementById('resultsSection');
