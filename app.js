@@ -3,12 +3,13 @@ let currentImage = null;
 const API_KEY_STORAGE = 'petanque_api_key';
 const API_PROVIDER_STORAGE = 'petanque_api_provider';
 const LANGUAGE_STORAGE = 'petanque_language';
+const SHOW_UPLOAD_STORAGE = 'petanque_show_upload';
 
 // Translations
 const translations = {
     fr: {
         title: 'Distance Pétanque',
-        subtitle: 'Quelle boule est la plus proche du cochonnet ?',
+        subtitle: 'Quelle boule est la plus proche ?',
         settingsTitle: '⚙️ Configuration API',
         providerLabel: 'Fournisseur IA :',
         providerGeminiLite: 'Google Gemini Flash Lite (GRATUIT - Bon)',
@@ -41,11 +42,13 @@ const translations = {
         enterKey: 'Veuillez entrer une clé API',
         cochonnetLabel: 'Cochonnet',
         bouleLabel: 'Boule',
-        languageLabel: '🌐 Langue :'
+        languageLabel: '🌐 Langue :',
+        showUploadLabel: '📤 Afficher le bouton de téléversement :',
+        uploadFromGallery: 'Téléverser une Photo'
     },
     en: {
         title: 'Pétanque Distance',
-        subtitle: 'Which boule is closest to the cochonnet?',
+        subtitle: 'Which boule is closest?',
         settingsTitle: '⚙️ API Configuration',
         providerLabel: 'AI Provider:',
         providerGeminiLite: 'Google Gemini Flash Lite (FREE - Good)',
@@ -78,7 +81,9 @@ const translations = {
         enterKey: 'Please enter an API key',
         cochonnetLabel: 'Cochonnet',
         bouleLabel: 'Boule',
-        languageLabel: '🌐 Language:'
+        languageLabel: '🌐 Language:',
+        showUploadLabel: '📤 Show upload button:',
+        uploadFromGallery: 'Upload Photo'
     }
 };
 
@@ -93,6 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Load saved API key and provider
     const savedKey = localStorage.getItem(API_KEY_STORAGE);
     const savedProvider = localStorage.getItem(API_PROVIDER_STORAGE) || 'gemini';
+    const showUpload = localStorage.getItem(SHOW_UPLOAD_STORAGE) === 'true';
 
     if (savedKey) {
         document.getElementById('apiKey').value = savedKey;
@@ -103,13 +109,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('apiProvider').value = savedProvider;
     document.getElementById('language').value = savedLanguage;
+    document.getElementById('showUpload').checked = showUpload;
     updateApiKeyPlaceholder(savedProvider);
 
     // Apply translations
     applyTranslations();
 
-    // Setup image input handler
+    // Show/hide upload button based on setting
+    toggleUploadButton(showUpload);
+
+    // Setup image input handlers
     document.getElementById('imageInput').addEventListener('change', handleImageSelect);
+    document.getElementById('uploadInput').addEventListener('change', handleImageSelect);
 
     // Setup provider change handler
     document.getElementById('apiProvider').addEventListener('change', (e) => {
@@ -119,6 +130,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Setup language change handler
     document.getElementById('language').addEventListener('change', (e) => {
         changeLanguage(e.target.value);
+    });
+
+    // Setup upload toggle handler
+    document.getElementById('showUpload').addEventListener('change', (e) => {
+        const show = e.target.checked;
+        localStorage.setItem(SHOW_UPLOAD_STORAGE, show);
+        toggleUploadButton(show);
     });
 });
 
@@ -131,6 +149,14 @@ function changeLanguage(lang) {
 
 function t(key) {
     return translations[currentLanguage][key] || translations['en'][key] || key;
+}
+
+// Toggle upload button visibility
+function toggleUploadButton(show) {
+    const uploadSection = document.getElementById('uploadSection');
+    if (uploadSection) {
+        uploadSection.style.display = show ? 'block' : 'none';
+    }
 }
 
 function applyTranslations() {

@@ -32,6 +32,13 @@
         </div>
 
         <div class="form-group">
+          <label for="showUpload">
+            <input type="checkbox" id="showUpload" style="width: auto; margin-right: 5px;">
+            📤 Afficher le bouton de téléversement
+          </label>
+        </div>
+
+        <div class="form-group">
           <label for="apiProvider">Fournisseur IA :</label>
           <select id="apiProvider">
             <option value="gemini">Google Gemini Flash Lite (GRATUIT - Bon)</option>
@@ -63,11 +70,21 @@
 
       <!-- Upload Section -->
       <div class="upload-section">
-        <input type="file" id="imageInput" accept="image/*">
+        <input type="file" id="imageInput" accept="image/*" capture="environment">
         <label for="imageInput" class="upload-label">
           <span class="upload-icon">📷</span>
           <span>Prendre une Photo ou Téléverser</span>
         </label>
+
+        <!-- Optional upload from gallery (hidden by default) -->
+        <div id="uploadSection" style="display: none; margin-top: 20px;">
+          <input type="file" id="uploadInput" accept="image/*">
+          <label for="uploadInput" class="upload-label upload-from-gallery">
+            <span class="upload-icon">🖼️</span>
+            <span>Téléverser une Photo</span>
+          </label>
+        </div>
+
         <div class="photo-tips">
           <strong>📸 Conseils pour des résultats précis :</strong><br>
           • Prendre la photo directement au-dessus (vue d'oiseau)<br>
@@ -108,7 +125,7 @@
     </footer>
   </div>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 
 </html>
