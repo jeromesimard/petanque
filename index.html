@@ -72,7 +72,10 @@
 
       <!-- Preview Section -->
       <div id="previewSection" class="preview-section hidden">
-        <img id="preview" alt="Preview">
+        <div class="image-container">
+          <img id="preview" alt="Preview">
+          <canvas id="annotationCanvas"></canvas>
+        </div>
         <button onclick="analyzeImage()" class="btn-primary" id="analyzeBtn">
           Analyze Distance
         </button>
@@ -97,7 +100,7 @@
     </footer>
   </div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 
 </html>
