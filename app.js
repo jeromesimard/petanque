@@ -12,9 +12,8 @@ const translations = {
         subtitle: 'Quelle boule est la plus proche ?',
         settingsTitle: '⚙️ Configuration API',
         providerLabel: 'Fournisseur IA :',
-        providerGeminiLite: 'Google Gemini Flash Lite (GRATUIT - Bon)',
-        providerGeminiPro: 'Google Gemini Pro (GRATUIT - Meilleur)',
-        providerOpenAI: 'OpenAI GPT-4o (Payant - Le meilleur)',
+        providerGemini: 'Google Gemini (GRATUIT)',
+        providerOpenAI: 'OpenAI GPT-4o (Payant - Meilleur)',
         apiKeyLabel: 'Clé API :',
         apiKeyPlaceholder: 'Votre clé API Google',
         saveButton: 'Enregistrer',
@@ -51,9 +50,8 @@ const translations = {
         subtitle: 'Which boule is closest?',
         settingsTitle: '⚙️ API Configuration',
         providerLabel: 'AI Provider:',
-        providerGeminiLite: 'Google Gemini Flash Lite (FREE - Good)',
-        providerGeminiPro: 'Google Gemini Pro (FREE - Better)',
-        providerOpenAI: 'OpenAI GPT-4o (Paid - Best)',
+        providerGemini: 'Google Gemini (FREE)',
+        providerOpenAI: 'OpenAI GPT-4o (Paid - Better)',
         apiKeyLabel: 'API Key:',
         apiKeyPlaceholder: 'Your Google API key',
         saveButton: 'Save Key',
@@ -174,9 +172,8 @@ function applyTranslations() {
 
     // Provider options
     const providerSelect = document.getElementById('apiProvider');
-    providerSelect.options[0].text = t('providerGeminiLite');
-    providerSelect.options[1].text = t('providerGeminiPro');
-    providerSelect.options[2].text = t('providerOpenAI');
+    providerSelect.options[0].text = t('providerGemini');
+    providerSelect.options[1].text = t('providerOpenAI');
 
     // Help text
     const helpText = t('helpGemini') + '<br><br>' + t('helpOpenAI') + '<br><br>' + t('helpStorage');
@@ -283,7 +280,7 @@ async function analyzeImage() {
 
     try {
         let result;
-        if (provider === 'gemini' || provider === 'gemini-pro') {
+        if (provider === 'gemini') {
             result = await callGeminiAPI(apiKey, currentImage, provider);
         } else {
             result = await callOpenAIAPI(apiKey, currentImage);
@@ -353,8 +350,8 @@ async function callGeminiAPI(apiKey, imageData, provider = 'gemini') {
     const base64Image = imageData.split(',')[1];
     const mimeType = imageData.split(';')[0].split(':')[1];
 
-    // Choose model based on provider selection
-    const model = provider === 'gemini-pro' ? 'gemini-3.5-pro' : 'gemini-3.5-flash-lite';
+    // Use the current working free model
+    const model = 'gemini-3.5-flash-lite';
 
     // Use the correct, working model
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
