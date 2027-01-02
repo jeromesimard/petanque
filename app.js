@@ -115,8 +115,8 @@ async function analyzeImage() {
 
     try {
         let result;
-        if (provider === 'gemini') {
-            result = await callGeminiAPI(apiKey, currentImage);
+        if (provider === 'gemini' || provider === 'gemini-pro') {
+            result = await callGeminiAPI(apiKey, currentImage, provider);
         } else {
             result = await callOpenAIAPI(apiKey, currentImage);
         }
@@ -130,33 +130,62 @@ async function analyzeImage() {
 }
 
 // Shared prompt for both APIs
-const ANALYSIS_PROMPT = `You are analyzing a pétanque game photo. Your task is to:
+const ANALYSIS_PROMPT = `You are a precise pétanque distance analyzer. Analyze this photo carefully:
 
-1. Identify the cochonnet (small target ball, usually white or yellow)
-2. Identify the boules (larger metal balls, usually 2-3 visible)
-3. Estimate the relative distance from each boule to the cochonnet
-4. Determine which boule is closest
+STEP 1 - IDENTIFY OBJECTS:
+- Locate the cochonnet (small target ball, usually white, yellow, or red)
+- Identify all boules (larger metal balls, typically 7-8cm diameter)
+- Note the color/appearance of each boule for identification
 
-Please respond in this exact format:
+STEP 2 - DISTANCE ANALYSIS:
+For EACH boule, measure the distance to the cochonnet by:
+- Identifying the closest edge of the boule to the closest edge of the cochonnet
+- Estimating distance in relative terms (use boule diameter as reference ~7-8cm)
+- Considering the camera angle and perspective distortion
+- Using visual cues like shadows, ground texture, and apparent size
 
-COCHONNET: [describe location and appearance]
-BOULE 1: [color/team] - Distance: [estimate in cm or qualitative description]
-BOULE 2: [color/team] - Distance: [estimate in cm or qualitative description]
-[BOULE 3: if present]
+STEP 3 - COMPARISON:
+Compare all distances and determine which is truly closest. Even if the difference is very small (under 1cm), you MUST pick a winner based on your best visual analysis.
 
-WINNER: [which boule/team is closest]
+IMPORTANT: 
+- Look at edges, not centers of balls
+- Account for perspective - balls closer to camera appear larger
+- Use the ground surface and shadows as additional depth cues
+- If truly impossible to determine (less than 2-3mm difference in photo), state "TOO CLOSE TO CALL - MEASURE REQUIRED"
+
+OUTPUT FORMAT:
+
+COCHONNET: [location, color, size reference]
+
+BOULE 1 (Color): 
+- Visual distance: [X boule-diameters or Xcm]
+- Confidence: [high/medium/low]
+- Notes: [perspective, shadows, visible edge distance]
+
+BOULE 2 (Color):
+- Visual distance: [X boule-diameters or Xcm]  
+- Confidence: [high/medium/low]
+- Notes: [perspective, shadows, visible edge distance]
+
+[Additional boules if present...]
+
+WINNER: [Color] boule is closest by approximately [X]cm
 CONFIDENCE: [high/medium/low]
+MARGIN: [The difference between 1st and 2nd place]
 
-If the image is unclear or objects cannot be identified, explain why.`;
+If distances are within measurement error, state: "TOO CLOSE TO CALL - Use measuring tool"`;
 
 // Google Gemini Vision API call (FREE TIER AVAILABLE!)
-async function callGeminiAPI(apiKey, imageData) {
+async function callGeminiAPI(apiKey, imageData, provider = 'gemini') {
     // Convert base64 data URL to just the base64 part
     const base64Image = imageData.split(',')[1];
     const mimeType = imageData.split(';')[0].split(':')[1];
 
-    // Use the correct, working model: gemini-3.5-flash-lite
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+    // Choose model based on provider selection
+    const model = provider === 'gemini-pro' ? 'gemini-3.5-pro' : 'gemini-3.5-flash-lite';
+
+    // Use the correct, working model
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'

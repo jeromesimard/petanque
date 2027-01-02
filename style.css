@@ -108,6 +108,24 @@ main {
     text-decoration: none;
 }
 
+.photo-tips {
+    margin-top: 15px;
+    padding: 12px;
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: #856404;
+    text-align: left;
+}
+
+.photo-tips strong {
+    color: #856404;
+    display: block;
+    margin-bottom: 5px;
+}
+
 /* Upload Section */
 .upload-section {
     text-align: center;
